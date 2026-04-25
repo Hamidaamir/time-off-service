@@ -16,17 +16,19 @@ A NestJS-based microservice for managing employee time-off requests with balance
 
 ## Project Structure
 
+```
 src/
 ├── config/
 ├── modules/
-│ ├── balance/
-│ ├── time-off-request/
-│ └── hcm-sync/
+│   ├── balance/
+│   ├── time-off-request/
+│   └── hcm-sync/
 
 test/
 ├── e2e/
 ├── integration/
-├── unit/
+└── unit/
+```
 
 ---
 
@@ -44,90 +46,101 @@ test/
 
 ## Installation
 
-````bash
+```bash
 npm install
-Run Project
+```
+
+---
+
+## Run Project
+
+```bash
 npm run start:dev
+```
 
-Server runs on:
+Server runs on: `http://localhost:3000`
 
-http://localhost:3000
-Run Tests
+---
+
+## Run Tests
+
+```bash
 npm run test
 npm run test:e2e
 npm run test:cov
-Main Endpoints
-Create Request
+```
+
+---
+
+## Main Endpoints
+
+### Create Request
+
+```http
 POST /time-off-requests
+```
 
-Payload:
-
+```json
 {
   "employeeId": "EMP001",
   "locationId": "LOC001",
   "requestedDays": 2
 }
-Get Balance
+```
+
+### Get Balance
+
+```http
 GET /balances/:employeeId/:locationId
-Seed Balance (for testing)
+```
+
+### Seed Balance (for testing)
+
+```http
 POST /balances/seed
-Mock HCM Validation
+```
+
+### Mock HCM Validation
+
+```http
 GET /mock-hcm/validate?days=2
-Design Decisions
-HCM is treated as external source of truth (mocked in this project)
-SQLite used as local cache for simplicity
-Defensive validation before processing requests
-Modular NestJS architecture (separation of concerns)
-Service-layer business logic for maintainability
-Testing Coverage
+```
+
+---
+
+## Design Decisions
+
+- HCM is treated as external source of truth (mocked in this project)
+- SQLite used as local cache for simplicity
+- Defensive validation before processing requests
+- Modular NestJS architecture (separation of concerns)
+- Service-layer business logic for maintainability
+
+---
+
+## Testing Coverage
 
 The project includes:
 
-unit tests
-integration tests
-e2e tests
-mock HCM test endpoints
-Documentation
-
-Detailed technical design available in:
-
-docs/TRD.md
-Future Improvements
-PostgreSQL support
-Redis caching
-message queue sync
-proper optimistic locking using version checks
-audit trail system
-Docker containerization
-CI/CD pipeline using GitHub Actions
+- Unit tests
+- Integration tests
+- E2E tests
+- Mock HCM test endpoints
 
 ---
 
-# 🚨 What was wrong (important learning)
+## Documentation
 
-You had this mistake:
-
-```md
-## Installation
-
-```bash
-npm install
-
-Run Project
-npm run start:dev
-
-
-### Problem:
-- You never closed the `bash` block properly
-- So Markdown engine thought everything is still inside code
+Detailed technical design available in: [`docs/TRD.md`](docs/TRD.md)
 
 ---
 
-#
+## Future Improvements
 
-Always follow:
-
-```md
-```bash
-command
-````
+- PostgreSQL support
+- Redis caching
+- Message queue sync
+- Proper optimistic locking using version checks
+- Audit trail system
+- Docker containerization
+- CI/CD pipeline using GitHub Actions

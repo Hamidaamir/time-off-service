@@ -1,4 +1,3 @@
-`````md id="trd-fixed"
 # Technical Requirement Document (TRD)
 
 ## Time-Off Microservice – ReadyOn
@@ -22,10 +21,10 @@ The system must handle consistency between:
 
 Challenges include:
 
-- stale balances
-- race conditions
-- double deductions
-- independent updates from HCM
+- Stale balances
+- Race conditions
+- Double deductions
+- Independent updates from HCM
 
 ---
 
@@ -33,7 +32,7 @@ Challenges include:
 
 ### 3.1 Balance Management
 
-- Store per employee per location balance
+- Store per-employee per-location balance
 - Return latest balance
 - Maintain sync timestamp
 - Support HCM refresh
@@ -47,12 +46,12 @@ Challenges include:
 - Store request
 - Approve / Reject / Cancel
 
-Statuses:
+**Statuses:**
 
-- PENDING
-- APPROVED
-- REJECTED
-- CANCELLED
+- `PENDING`
+- `APPROVED`
+- `REJECTED`
+- `CANCELLED`
 
 ---
 
@@ -72,31 +71,33 @@ Statuses:
 
 ---
 
-## 4. Non Functional Requirements
+## 4. Non-Functional Requirements
 
 - API response < 300ms (local DB)
 - SQLite for lightweight storage
-- defensive validation before external calls
-- modular NestJS architecture
-- unit + integration + e2e tests
+- Defensive validation before external calls
+- Modular NestJS architecture
+- Unit + integration + e2e tests
 
 ---
 
 ## 5. Architecture
 
+```
 Employee / Manager
-↓
+       ↓
 Time-Off Microservice (NestJS)
-↓
+       ↓
 SQLite Local Cache
-↓
+       ↓
 HCM System (Source of Truth)
+```
 
 ---
 
 ## 6. Data Model
 
-### balances
+### `balances`
 
 | Field          | Type     |
 | -------------- | -------- |
@@ -107,11 +108,11 @@ HCM System (Source of Truth)
 | version        | integer  |
 | last_synced_at | datetime |
 
-Unique: (employee_id, location_id)
+**Unique:** `(employee_id, location_id)`
 
 ---
 
-### time_off_requests
+### `time_off_requests`
 
 | Field          | Type     |
 | -------------- | -------- |
@@ -128,83 +129,102 @@ Unique: (employee_id, location_id)
 
 ### Balance APIs
 
-````http
+```http
 GET /balances/:employeeId/:locationId
-Time-Off APIs
-POST /time-off-requests
-GET /time-off-requests/:id
-PATCH /time-off-requests/:id/approve
-PATCH /time-off-requests/:id/reject
-PATCH /time-off-requests/:id/cancel
-HCM Sync APIs
+```
+
+### Time-Off APIs
+
+```http
+POST   /time-off-requests
+GET    /time-off-requests/:id
+PATCH  /time-off-requests/:id/approve
+PATCH  /time-off-requests/:id/reject
+PATCH  /time-off-requests/:id/cancel
+```
+
+### HCM Sync APIs
+
+```http
 POST /sync/realtime
 POST /sync/batch
 POST /sync/reconcile
-8. Business Flow
-Validate local balance
-Validate with HCM
-Deduct balance
-Store request
-Return response
-9. Defensive Strategy
-Local validation first
-External HCM validation second
-10. Concurrency Handling
-
-Uses optimistic locking:
-
-WHERE version = expected_version
-
-If mismatch:
-
-reject request
-retry with latest data
-11. Alternatives Considered
-HCM-only
-slow
-unreliable UX
-Local-only
-inconsistent with HCM
-Final
-
-Hybrid model:
-
-HCM = source of truth
-Local DB = cache
-12. Testing Strategy
-Unit tests
-Integration tests
-E2E tests
-Mock HCM tests
-13. Risks
-stale cache
-race conditions
-HCM downtime
-
-Mitigation:
-
-retry logic
-audit logs
-batch sync
-14. Future Improvements
-PostgreSQL migration
-Redis caching
-Kafka event system
-audit dashboard
+```
 
 ---
 
-#
+## 8. Business Flow
 
+1. Validate local balance
+2. Validate with HCM
+3. Deduct balance
+4. Store request
+5. Return response
 
-###
-```md
-```http
-GET /api
-// missing closing ```
-````
-`````
+---
 
+## 9. Defensive Strategy
+
+1. Local validation first
+2. External HCM validation second
+
+---
+
+## 10. Concurrency Handling
+
+Uses **optimistic locking**:
+
+```sql
+WHERE version = expected_version
 ```
 
-```
+If mismatch:
+
+- Reject request
+- Retry with latest data
+
+---
+
+## 11. Alternatives Considered
+
+**HCM-only**
+
+- Slow
+- Unreliable UX
+
+**Local-only**
+
+- Inconsistent with HCM
+
+**Final — Hybrid Model**
+
+- HCM = source of truth
+- Local DB = cache
+
+---
+
+## 12. Testing Strategy
+
+- Unit tests
+- Integration tests
+- E2E tests
+- Mock HCM tests
+
+---
+
+## 13. Risks
+
+| Risk            | Mitigation               |
+| --------------- | ------------------------ |
+| Stale cache     | Batch sync               |
+| Race conditions | Optimistic lock          |
+| HCM downtime    | Retry logic + audit logs |
+
+---
+
+## 14. Future Improvements
+
+- PostgreSQL migration
+- Redis caching
+- Kafka event system
+- Audit dashboard
