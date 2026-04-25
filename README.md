@@ -1,6 +1,6 @@
 # Time-Off Microservice – ReadyOn
 
-A production-grade NestJS microservice for managing employee time-off requests with balance synchronization against an external HCM system.
+A NestJS-based microservice for managing employee time-off requests with balance validation and synchronization concepts inspired by external HCM systems.
 
 ---
 
@@ -16,28 +16,29 @@ A production-grade NestJS microservice for managing employee time-off requests w
 
 ## Project Structure
 
-```text
 src/
-├── common/
 ├── config/
 ├── modules/
-│   ├── balance/
-│   ├── time-off-request/
-│   └── hcm-sync/
-```
+│ ├── balance/
+│ ├── time-off-request/
+│ └── hcm-sync/
+
+test/
+├── e2e/
+├── integration/
+├── unit/
 
 ---
 
 ## Features
 
-- time-off request creation
-- balance validation
-- local cache management
-- HCM real-time sync
-- batch sync endpoint
-- optimistic locking
-- defensive balance checks
-- unit + integration + e2e tests
+- Time-off request creation
+- Employee balance validation
+- Local balance storage using SQLite
+- Mock HCM validation endpoint
+- Defensive checks for insufficient balance
+- Basic version tracking for balance updates
+- Unit, integration, and e2e test coverage
 
 ---
 
@@ -45,103 +46,68 @@ src/
 
 ```bash
 npm install
-```
 
----
 
-## Run Project
-
-```bash
-npm run start:dev
-```
+Run Project
+ npm run start:dev
 
 Server runs on:
 
-```text
-http://localhost:3000
-```
+ http://localhost:3000
 
----
+Run Tests
+ npm run test
+ npm run test:e2e
+ npm run test:cov
 
-## Run Tests
 
-```bash
-npm run test
-npm run test:e2e
-npm run test:cov
-```
-
----
-
-## Main Endpoints
-
-### Create Request
-
-```http
-POST /time-off-requests
-```
+Main Endpoints
+ Create Request
+ POST /time-off-requests
 
 Payload:
 
-```json
-{
-  "employeeId": "EMP001",
-  "locationId": "LOC001",
-  "requestedDays": 2
-}
-```
+ {
+   "employeeId": "EMP001",
+   "locationId": "LOC001",
+   "requestedDays": 2
+ }
+ Get Balance
+ GET /balances/:employeeId/:locationId
 
----
+ Seed Balance (for testing)
+ POST /balances/seed
 
-### Get Balance
+ Mock HCM Validation
+ GET /mock-hcm/validate?days=2
 
-```http
-GET /balances/:employeeId/:locationId
-```
-
----
-
-### Batch Sync
-
-```http
-POST /sync/batch
-```
-
----
-
-## Design Decisions
-
-- HCM is source of truth
-- SQLite used as local cache
-- defensive validation before HCM calls
-- optimistic locking for concurrency protection
-
----
-
-## Testing Coverage
+Design Decisions
+ HCM is treated as external source of truth (mocked in this project)
+ SQLite used as local cache for simplicity
+ Defensive validation before processing requests
+ Modular NestJS architecture (separation of concerns)
+ Service-layer business logic for maintainability
+ Testing Coverage
 
 The project includes:
 
-- unit tests
-- integration tests
-- e2e tests
-- mock HCM test endpoints
-
----
-
-## Documentation
+unit tests
+integration tests
+e2e tests
+mock HCM test endpoints
+Documentation
 
 Detailed technical design available in:
 
-```text
 docs/TRD.md
+
+Future Improvements
+
+PostgreSQL support
+Redis caching
+message queue sync
+proper optimistic locking using version checks
+audit trail system
+Docker containerization
+CI/CD pipeline using GitHub Actions
 ```
-
----
-
-## Future Improvements
-
-- PostgreSQL support
-- Redis caching
-- message queue sync
-- audit trail UI

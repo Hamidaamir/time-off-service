@@ -12,11 +12,11 @@ ReadyOn acts as the primary user-facing platform for employees and managers, whi
 
 The objective of this service is to provide:
 
-- fast and accurate balance visibility
-- instant feedback on time-off requests
-- strong consistency with HCM
-- defensive validation against invalid requests
-- support for both real-time and batch synchronization
+- Fast and accurate balance visibility
+- Instant feedback on time-off requests
+- Strong consistency with HCM
+- Defensive validation against invalid requests
+- Support for both real-time and batch synchronization
 
 ---
 
@@ -26,19 +26,19 @@ The key challenge is maintaining consistency between two systems that can both a
 
 Examples include:
 
-- employee submits leave request from ReadyOn
+- Employee submits leave request from ReadyOn
 - HCM independently updates balances
-- anniversary bonus allocations
-- yearly balance refresh
-- admin-side manual updates
+- Anniversary bonus allocations
+- Yearly balance refresh
+- Admin-side manual updates
 
 This creates risks such as:
 
-- stale balances
-- race conditions
-- double deductions
-- insufficient balance approvals
-- inconsistent manager approvals
+- Stale balances
+- Race conditions
+- Double deductions
+- Insufficient balance approvals
+- Inconsistent manager decisions
 
 ---
 
@@ -48,10 +48,10 @@ This creates risks such as:
 
 The system must:
 
-- store per-employee per-location balance
-- return latest available balance
-- maintain last sync timestamp
-- support balance refresh from HCM
+- Store per-employee per-location balance
+- Return latest available balance
+- Maintain last sync timestamp
+- Support balance refresh from HCM
 
 ---
 
@@ -59,13 +59,13 @@ The system must:
 
 The system must support:
 
-- create request
-- validate request balance
-- update local cached balance
-- store request status
-- approve request
-- reject request
-- cancel request
+- Create request
+- Validate request balance
+- Update local cached balance
+- Store request status
+- Approve request
+- Reject request
+- Cancel request
 
 Possible statuses:
 
@@ -80,23 +80,23 @@ Possible statuses:
 
 The system must integrate with HCM real-time APIs to:
 
-- validate leave balance
-- deduct leave balance
-- handle HCM-side validation errors
-- reconcile discrepancies
+- Validate leave balance
+- Handle insufficient balance responses
+- Handle HCM-side validation errors
+- Reconcile discrepancies
 
 ---
 
 ### 3.4 HCM Batch Sync
 
-The system must support batch synchronization endpoint where HCM sends the full corpus of balances.
+The system must support batch synchronization where HCM sends the full corpus of balances.
 
 This includes:
 
-- upsert balances
-- update stale records
-- create audit logs
-- preserve data consistency
+- Upsert balances
+- Update stale records
+- Create audit logs
+- Preserve data consistency
 
 ---
 
@@ -105,32 +105,32 @@ This includes:
 ### Performance
 
 - API response under 300ms for local reads
-- efficient SQLite queries using unique constraints
+- Efficient SQLite queries using unique constraints
 
 ### Consistency
 
 - HCM remains source of truth
-- local cache used for fast access
-- eventual consistency through batch sync
+- Local cache used for fast access
+- Eventual consistency via batch sync
 
 ### Reliability
 
-- defensive checks before external API calls
-- graceful error handling
-- retry-safe operations
+- Defensive checks before external API calls
+- Graceful error handling
+- Retry-safe operations
 
 ### Scalability
 
-- modular NestJS architecture
-- repository-service-controller pattern
-- future migration path to PostgreSQL
+- Modular NestJS architecture
+- Repository-service-controller pattern
+- Future migration path to PostgreSQL
 
 ### Testability
 
-- unit tests
-- integration tests
-- end-to-end tests
-- mock HCM simulation
+- Unit tests
+- Integration tests
+- End-to-end tests
+- Mock HCM simulation
 
 ---
 
@@ -140,18 +140,16 @@ This includes:
 
 ReadyOn acts as a caching and request-processing layer.
 
-```text
 Employee / Manager
-       |
-       v
+|
+v
 ReadyOn Time-Off Microservice
-       |
-       v
+|
+v
 SQLite Local Cache
-       |
-       v
+|
+v
 External HCM (Source of Truth)
-```
 
 ---
 
@@ -168,9 +166,9 @@ External HCM (Source of Truth)
 | version        | integer  |
 | last_synced_at | datetime |
 
-Unique key:
+**Unique Key:**
 
-(employee_id, location_id)
+- (employee_id, location_id)
 
 ---
 
@@ -193,172 +191,139 @@ Unique key:
 
 ```http
 GET /balances/:employeeId/:locationId
-```
 
----
 
-### Time Off APIs
+## Time Off APIs
 
-```http
 POST /time-off-requests
 GET /time-off-requests/:id
 PATCH /time-off-requests/:id/approve
 PATCH /time-off-requests/:id/reject
 PATCH /time-off-requests/:id/cancel
-```
 
----
+HCM Sync APIs
 
-### HCM Sync APIs
-
-```http
 POST /sync/realtime
 POST /sync/batch
 POST /sync/reconcile
-```
 
----
 
-## 8. Business Logic Flow
 
-### Create Request Flow
+8. Business Logic Flow
+
+Create Request Flow
 
 1. Validate local cached balance
 2. Validate against HCM
-3. Deduct from HCM
+3. Deduct from HCM (if applicable)
 4. Update local cache
 5. Create request record
 6. Return success response
 
----
 
-## 9. Defensive Strategy
+9. Defensive Strategy
 
-The service performs **double validation**:
+The service performs double validation:
 
-### Local Defensive Validation
+Local Validation
+Check cached balance first
 
-Check local cached balance first.
-
-### External Validation
-
-Validate against HCM real-time API.
+External Validation
+Validate against HCM real-time API
 
 This protects against:
+Stale local data
+Invalid dimension combinations
+Unexpected HCM failures
 
-- stale local data
-- invalid dimension combinations
-- unexpected HCM failures
 
----
+10. Concurrency Handling
 
-## 10. Concurrency Handling
-
-To prevent double deduction and race conditions, the service uses **optimistic locking**.
+To prevent double deduction and race conditions, the service uses optimistic locking.
 
 A version column is maintained.
 
 Balance updates only succeed if:
-
-```sql
 WHERE version = expected_version
-```
+
 
 If version mismatch occurs:
 
-- reject request
-- retry operation
-- re-fetch latest balance
+Reject request
+Retry operation
+Re-fetch latest balance
 
----
 
-## 11. Alternatives Considered
 
-### Alternative 1: HCM-only reads
-
-Every request directly hits HCM.
+11. Alternatives Considered
+Alternative 1: HCM-only reads
+Direct calls to HCM for every request
 
 Rejected because:
 
-- slow UX
-- external dependency latency
-- poor employee experience
+High latency
+External dependency risk
+Poor UX
 
----
-
-### Alternative 2: Local DB only
-
-Use local DB as source of truth.
+Alternative 2: Local DB only
+Use only local database
 
 Rejected because:
 
-- HCM updates independently
-- risk of stale data
-- loss of integrity
+HCM updates independently
+Risk of stale data
+Data inconsistency
+Final Decision
 
----
+Hybrid approach:
 
-### Final Decision
+HCM = source of truth
+Local DB = cached projection
 
-Hybrid architecture:
 
-- HCM = source of truth
-- local DB = cached projection
+12. Testing Strategy
+Unit Tests
 
-This provides best balance between speed and consistency.
+Service validation logic
+Balance checks
+Edge cases
 
----
+Integration Tests
 
-## 12. Testing Strategy
+Repository operations
+Database persistence
 
-### Unit Tests
+E2E Tests
 
-- service validation
-- insufficient balance
-- invalid location
-- version mismatch
+Full API lifecycle
+Request creation flow
 
-### Integration Tests
+Mock HCM Tests
 
-- database persistence
-- repository operations
-- transaction flow
+Success validation
+Insufficient balance
+External updates
+Batch sync scenarios
 
-### E2E Tests
+13. Risks
 
-- API endpoints
-- request lifecycle
-- batch sync
+Stale cache data
+Race conditions
+HCM downtime
+Sync failures
 
-### Mock HCM Tests
+Mitigation
 
-- successful validation
-- insufficient balance
-- independent balance changes
-- batch refresh scenarios
+Retry mechanisms
+Audit logs
+Batch sync reconciliation
+Version-based locking
 
----
+14. Future Improvements
 
-## 13. Risks
-
-- stale balance cache
-- race conditions
-- HCM downtime
-- sync failures
-
-Mitigation:
-
-- retries
-- audit logs
-- periodic batch sync
-- version locking
-
----
-
-## 14. Future Improvements
-
-- PostgreSQL migration
-- Redis caching
-- Kafka event-driven sync
-- audit dashboard
-- request approval workflow
+PostgreSQL migration
+Redis caching layer
+Kafka-based event sync
+Audit dashboard
+Full approval workflow system
+```
