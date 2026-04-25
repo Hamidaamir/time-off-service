@@ -14,7 +14,6 @@ describe('TimeOffRequest E2E', () => {
     app = moduleFixture.createNestApplication();
     await app.init();
 
-    // ✅ SEED REQUIRED DATA (IMPORTANT for stable tests)
     await request(app.getHttpServer()).post('/balances/seed');
   });
 
@@ -42,7 +41,6 @@ describe('TimeOffRequest E2E', () => {
 
     expect(res.status).toBe(200);
 
-    // balance should be reduced from 10 → 8
     expect(res.body.availableDays).toBeLessThanOrEqual(10);
   });
 

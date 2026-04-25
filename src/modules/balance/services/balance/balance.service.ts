@@ -10,7 +10,6 @@ export class BalanceService {
     private readonly balanceRepo: Repository<Balance>,
   ) {}
 
-  // ✅ SEED (safe, idempotent)
   async seedBalance() {
     const existing = await this.balanceRepo.findOne({
       where: {
@@ -31,7 +30,6 @@ export class BalanceService {
     });
   }
 
-  // ✅ GET BALANCE (THIS WAS MISSING)
   async getBalance(employeeId: string, locationId: string) {
     return this.balanceRepo.findOne({
       where: { employeeId, locationId },
